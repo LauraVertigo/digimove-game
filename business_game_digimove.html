@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DIGIMOVE — Business Game Transition Durable</title>
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0A0E14;--bg-light:#151B24;--bg-card:#1A2332;
+  --accent:#00D9FF;--accent-glow:rgba(0,217,255,.3);
+  --green:#00FF88;--green-glow:rgba(0,255,136,.2);
+  --orange:#FF6B35;--orange-glow:rgba(255,107,53,.2);
+  --red:#FF3366;--red-glow:rgba(255,51,102,.2);
+  --yellow:#FFD93D;--purple:#A78BFA;
+  --text:#E4E9F0;--text-dim:#8B94A8;--text-muted:#5A6375;
+  --border:#2A3442;--shadow:0 4px 24px rgba(0,0,0,.4);
+  --font-main:'Epilogue',system-ui,sans-serif;--font-mono:'Space Mono',monospace;
+}
+body{font-family:var(--font-main);background:var(--bg);color:var(--text);min-height:100vh;font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+
+/* HEADER */
+.game-header{background:var(--bg-light);border-bottom:1px solid var(--border);padding:20px 32px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;backdrop-filter:blur(12px)}
+.logo{font-size:24px;font-weight:800;letter-spacing:-0.5px;color:var(--accent);text-transform:uppercase}
+.tour-indicator{display:flex;align-items:center;gap:12px}
+.tour-dot{width:8px;height:8px;border-radius:50%;background:var(--text-muted);transition:all .3s}
+.tour-dot.active{background:var(--accent);box-shadow:0 0 12px var(--accent-glow);width:24px;border-radius:4px}
+.tour-label{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-dim);font-weight:600}
+.status-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px}
+.status-badge.connected{background:var(--green-glow);color:var(--green);border:1px solid var(--green)}
+.status-badge.disconnected{background:var(--red-glow);color:var(--red);border:1px solid var(--red)}
+
+/* LAYOUT */
+.game-container{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 71px)}
+
+/* SIDEBAR */
+.sidebar{background:var(--bg-light);border-right:1px solid var(--border);padding:24px 20px;overflow-y:auto}
+.sidebar-section{margin-bottom:32px}
+.section-title{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);margin-bottom:12px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--text-dim);transition:all .2s;border:1px solid transparent;font-weight:500}
+.nav-item:hover{background:rgba(0,217,255,.05);color:var(--accent);border-color:rgba(0,217,255,.2)}
+.nav-item.active{background:var(--accent-glow);color:var(--accent);border-color:var(--accent)}
+.nav-icon{width:18px;height:18px;opacity:.7}
+.nav-item.active .nav-icon{opacity:1}
+
+.group-select{width:100%;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px 12px;font-size:13px;font-family:var(--font-main);cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%2300D9FF' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;font-weight:500}
+
+.kpi-mini{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px}
+.kpi-mini-label{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:4px}
+.kpi-mini-value{font-size:18px;font-weight:700;font-family:var(--font-mono);color:var(--accent)}
+.kpi-mini-delta{font-size:11px;font-weight:600;margin-top:2px}
+.kpi-mini-delta.positive{color:var(--green)}
+.kpi-mini-delta.negative{color:var(--red)}
+
+/* MAIN */
+.main{padding:40px;max-width:1400px}
+.page{display:none;animation:fadeIn .4s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.page-header{margin-bottom:32px}
+.page-header h1{font-size:36px;font-weight:800;color:var(--text);margin-bottom:8px;letter-spacing:-0.5px}
+.page-header p{color:var(--text-dim);font-size:15px;max-width:700px}
+
+/* CARDS */
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:24px;box-shadow:var(--shadow);transition:border-color .2s}
+.card:hover{border-color:rgba(0,217,255,.3)}
+.card h3{font-size:18px;font-weight:700;margin-bottom:4px;color:var(--text)}
+.card .subtitle{font-size:13px;color:var(--text-dim);margin-bottom:20px}
+
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:24px}
+
+/* BRIEFING */
+.briefing-hero{background:linear-gradient(135deg,#1A2332 0%,#0A0E14 100%);border:1px solid var(--border);border-radius:16px;padding:48px;margin-bottom:32px;position:relative;overflow:hidden}
+.briefing-hero::before{content:'';position:absolute;top:-50%;right:-20%;width:500px;height:500px;background:radial-gradient(circle,var(--accent-glow) 0%,transparent 70%);pointer-events:none}
+.briefing-hero h2{font-size:48px;font-weight:800;color:var(--accent);margin-bottom:12px;letter-spacing:-1px}
+.briefing-hero .tagline{font-size:18px;color:var(--text-dim);max-width:600px}
+
+.company-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:32px 0}
+.stat-box{background:var(--bg-light);border:1px solid var(--border);border-radius:10px;padding:20px;text-align:center}
+.stat-value{font-size:32px;font-weight:800;font-family:var(--font-mono);color:var(--accent);margin-bottom:4px}
+.stat-label{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)}
+
+/* DECISION FORM */
+.decision-section{margin-bottom:40px}
+.decision-section h3{font-size:20px;font-weight:700;margin-bottom:4px;color:var(--text);display:flex;align-items:center;gap:10px}
+.decision-section h3 .icon{font-size:24px}
+.decision-section .desc{font-size:13px;color:var(--text-dim);margin-bottom:20px}
+
+.decision-grid{display:grid;gap:12px}
+.decision-option{background:var(--bg-light);border:2px solid var(--border);border-radius:10px;padding:18px;cursor:pointer;transition:all .2s;position:relative}
+.decision-option:hover{border-color:var(--accent);background:rgba(0,217,255,.03)}
+.decision-option.selected{border-color:var(--accent);background:var(--accent-glow)}
+.decision-option input[type="radio"]{position:absolute;opacity:0;pointer-events:none}
+.option-title{font-size:15px;font-weight:600;color:var(--text);margin-bottom:4px}
+.option-desc{font-size:13px;color:var(--text-dim);margin-bottom:8px}
+.option-impacts{display:flex;flex-wrap:wrap;gap:6px}
+.impact-tag{font-size:10px;padding:3px 8px;border-radius:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.impact-tag.cost{background:var(--orange-glow);color:var(--orange);border:1px solid var(--orange)}
+.impact-tag.revenue{background:var(--green-glow);color:var(--green);border:1px solid var(--green)}
+.impact-tag.risk{background:var(--red-glow);color:var(--red);border:1px solid var(--red)}
+.impact-tag.time{background:rgba(255,217,61,.2);color:var(--yellow);border:1px solid var(--yellow)}
+.impact-tag.team{background:rgba(167,139,250,.2);color:var(--purple);border:1px solid var(--purple)}
+
+.text-input{width:100%;background:var(--bg-light);border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-size:14px;font-family:var(--font-main);color:var(--text);outline:none;transition:border-color .2s;resize:vertical;min-height:100px}
+.text-input:focus{border-color:var(--accent);background:rgba(0,217,255,.03)}
+.text-input::placeholder{color:var(--text-muted)}
+
+/* BUTTONS */
+.btn{padding:12px 24px;border-radius:8px;font-size:14px;font-family:var(--font-main);font-weight:600;cursor:pointer;border:none;transition:all .2s;display:inline-flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:0.5px}
+.btn-primary{background:var(--accent);color:var(--bg);box-shadow:0 0 20px var(--accent-glow)}
+.btn-primary:hover{background:var(--green);box-shadow:0 0 24px var(--green-glow);transform:translateY(-2px)}
+.btn-ghost{background:transparent;color:var(--text-dim);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+
+.submit-bar{display:flex;justify-content:space-between;align-items:center;margin-top:40px;padding-top:24px;border-top:1px solid var(--border)}
+.submit-bar .warning{font-size:12px;color:var(--orange);font-weight:500}
+
+/* RESULTS */
+.results-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin-bottom:32px}
+.result-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:24px}
+.result-card h4{font-size:16px;font-weight:700;margin-bottom:16px;color:var(--text)}
+.metric-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.metric-row:last-child{border-bottom:none}
+.metric-label{font-size:13px;color:var(--text-dim)}
+.metric-value{font-size:16px;font-weight:700;font-family:var(--font-mono)}
+.metric-value.good{color:var(--green)}
+.metric-value.bad{color:var(--red)}
+.metric-value.neutral{color:var(--accent)}
+
+/* MARKET EVENT */
+.event-alert{background:linear-gradient(135deg,rgba(255,107,53,.15) 0%,rgba(255,51,102,.15) 100%);border:2px solid var(--orange);border-radius:12px;padding:24px;margin-bottom:32px;position:relative}
+.event-alert::before{content:'⚠️';position:absolute;top:24px;right:24px;font-size:32px;opacity:.3}
+.event-alert h3{font-size:20px;font-weight:700;color:var(--orange);margin-bottom:8px}
+.event-alert p{font-size:14px;color:var(--text);line-height:1.7}
+
+/* DASHBOARD */
+.dash-header{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:32px}
+.dash-kpi{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px}
+.dash-kpi-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:6px}
+.dash-kpi-value{font-size:28px;font-weight:800;font-family:var(--font-mono);color:var(--accent);line-height:1}
+.dash-kpi-trend{font-size:12px;font-weight:600;margin-top:6px}
+
+.groups-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.group-card{background:var(--bg-card);border:2px solid var(--border);border-radius:12px;padding:20px;transition:all .2s}
+.group-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.group-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.group-card h3{font-size:18px;font-weight:700;color:var(--text)}
+.group-badge{font-size:10px;padding:4px 10px;border-radius:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.badge-submitted{background:var(--green-glow);color:var(--green);border:1px solid var(--green)}
+.badge-pending{background:var(--orange-glow);color:var(--orange);border:1px solid var(--orange)}
+
+/* RESPONSIVE */
+@media(max-width:1024px){
+  .game-container{grid-template-columns:1fr}
+  .sidebar{border-right:none;border-bottom:1px solid var(--border)}
+  .company-stats{grid-template-columns:repeat(2,1fr)}
+  .results-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="game-header">
+  <div class="logo">DIGIMOVE</div>
+  <div class="tour-indicator">
+    <span class="tour-label">Tour</span>
+    <div class="tour-dot" id="dot0"></div>
+    <div class="tour-dot" id="dot1"></div>
+    <div class="tour-dot" id="dot2"></div>
+    <div class="tour-dot" id="dot3"></div>
+    <div class="tour-dot" id="dot4"></div>
+  </div>
+  <div class="status-badge disconnected" id="statusBadge">
+    <span>●</span> Déconnecté
+  </div>
+</header>
+
+<div class="game-container">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-section">
+    <div class="section-title">Navigation</div>
+    <button class="nav-item active" onclick="showPage('briefing')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M7 7h6M7 11h4"/></svg>
+      Briefing
+    </button>
+    <button class="nav-item" onclick="showPage('tour1')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg>
+      Tour 1 — Diagnostic
+    </button>
+    <button class="nav-item" onclick="showPage('tour2')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10h14M10 3l7 7-7 7"/></svg>
+      Tour 2 — Stratégie
+    </button>
+    <button class="nav-item" onclick="showPage('tour3')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3L3 10l7 7 7-7-7-7z"/></svg>
+      Tour 3 — Crise
+    </button>
+    <button class="nav-item" onclick="showPage('tour4')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l3 3 9-9"/></svg>
+      Tour 4 — Accélération
+    </button>
+    <button class="nav-item" onclick="showPage('results')">
+      <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 14l4-4 3 3 7-8"/></svg>
+      Résultats & Analyse
+    </button>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="section-title">Votre groupe</div>
+    <select class="group-select" id="groupSelector" onchange="switchGroup(this.value)">
+      <option value="A">Groupe A</option>
+      <option value="B">Groupe B</option>
+      <option value="C">Groupe C</option>
+      <option value="D">Groupe D</option>
+      <option value="E">Groupe E</option>
+    </select>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="section-title">Vos KPIs</div>
+    <div class="kpi-mini">
+      <div class="kpi-mini-label">CA (M€)</div>
+      <div class="kpi-mini-value" id="kpiCA">8.2</div>
+      <div class="kpi-mini-delta positive" id="kpiCADelta">—</div>
+    </div>
+    <div class="kpi-mini">
+      <div class="kpi-mini-label">EBITDA (%)</div>
+      <div class="kpi-mini-value" id="kpiEBITDA">5.0</div>
+      <div class="kpi-mini-delta negative" id="kpiEBITDADelta">—</div>
+    </div>
+    <div class="kpi-mini">
+      <div class="kpi-mini-label">Score DD (/100)</div>
+      <div class="kpi-mini-value" id="kpiDD">0</div>
+      <div class="kpi-mini-delta" id="kpiDDDelta">—</div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+<!-- PAGE: BRIEFING -->
+<div class="page active" id="page-briefing">
+  <div class="briefing-hero">
+    <h2>Bienvenue chez DIGIMOVE</h2>
+    <p class="tagline">Agence de services numériques en pleine transition — Vous êtes le nouveau COMEX</p>
+  </div>
+
+  <div class="card">
+    <h3>📋 Contexte de l'entreprise</h3>
+    <div class="subtitle">Année N - Trimestre 1</div>
+    
+    <div class="company-stats">
+      <div class="stat-box">
+        <div class="stat-value">85</div>
+        <div class="stat-label">Collaborateurs</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value">8.2M€</div>
+        <div class="stat-label">Chiffre d'affaires</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value">5%</div>
+        <div class="stat-label">Marge EBITDA</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value">22%</div>
+        <div class="stat-label">Turnover RH</div>
+      </div>
+    </div>
+
+    <p style="margin:24px 0;line-height:1.8;color:var(--text-dim)">
+      <strong style="color:var(--text)">DIGIMOVE</strong> est une agence de communication digitale et services numériques B2B créée il y a 12 ans. L'entreprise compte 4 pôles d'activité : <strong>Stratégie digitale</strong> (25% du CA), <strong>Développement web/app</strong> (35%), <strong>Data analytics</strong> (20%) et <strong>Content creation</strong> (20%).
+    </p>
+
+    <p style="margin:24px 0;line-height:1.8;color:var(--text-dim)">
+      Après une croissance soutenue de <strong>12% l'an dernier</strong>, l'entreprise fait face à plusieurs défis : la rentabilité s'érode (EBITDA passé de 8% à 5%), le turnover RH explose (22% vs 18% dans le secteur), et les clients exercent une pression croissante sur la démarche RSE. Le datacenter historique est énergivore et coûteux.
+    </p>
+
+    <p style="margin:24px 0;line-height:1.8;color:var(--text-dim)">
+      <strong style="color:var(--orange)">Votre mission :</strong> Piloter la transition durable de DIGIMOVE sur 4 trimestres, en prenant les bonnes décisions stratégiques et opérationnelles pour <strong>améliorer la performance économique ET l'impact environnemental/social</strong>.
+    </p>
+  </div>
+
+  <div style="margin-top:24px">
+    <button class="btn btn-primary" onclick="showPage('tour1')">
+      Commencer le jeu →
+    </button>
+  </div>
+</div>
+
+<!-- PAGE: TOUR 1 -->
+<div class="page" id="page-tour1">
+  <div class="page-header">
+    <h1>Tour 1 — Diagnostic & Vision</h1>
+    <p>Trimestre 1 : Analysez la situation et définissez votre cap stratégique</p>
+  </div>
+
+  <div class="card" style="margin-bottom:32px">
+    <h3>📊 Situation de départ — Trimestre 1</h3>
+    <div class="subtitle">État des lieux initial</div>
+    <div class="results-grid">
+      <div class="result-card">
+        <h4>Économique</h4>
+        <div class="metric-row">
+          <span class="metric-label">CA prévisionnel T1</span>
+          <span class="metric-value neutral">2.1 M€</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Marge EBITDA</span>
+          <span class="metric-value bad">5.0%</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Coûts datacenter</span>
+          <span class="metric-value bad">45 k€/trim</span>
+        </div>
+      </div>
+      <div class="result-card">
+        <h4>Social & Environnemental</h4>
+        <div class="metric-row">
+          <span class="metric-label">Turnover RH</span>
+          <span class="metric-value bad">22%</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Émissions CO2</span>
+          <span class="metric-value bad">180 tCO2e/an</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Score DD clients</span>
+          <span class="metric-value bad">0/100</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="decision-section">
+    <h3><span class="icon">🎯</span> Décision 1 : Vision stratégique DD</h3>
+    <p class="desc">Quelle ambition DD voulez-vous afficher publiquement ?</p>
+    <div class="decision-grid">
+      <label class="decision-option">
+        <input type="radio" name="tour1_vision" value="minimaliste" onchange="selectOption(this)">
+        <div class="option-title">Conformité minimale</div>
+        <div class="option-desc">Répondre uniquement aux obligations légales et aux demandes clients ponctuelles</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">Investissement faible</span>
+          <span class="impact-tag risk">Risque commercial moyen</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour1_vision" value="progressive" onchange="selectOption(this)">
+        <div class="option-title">Transition progressive</div>
+        <div class="option-desc">Objectifs ambitieux mais réalistes, plan d'action sur 3 ans avec jalons mesurables</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">Investissement modéré</span>
+          <span class="impact-tag revenue">Différenciation client</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour1_vision" value="leader" onchange="selectOption(this)">
+        <div class="option-title">Devenir leader DD du secteur</div>
+        <div class="option-desc">Certification B-Corp, neutralité carbone 2026, engagement social fort — communication offensive</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">Investissement élevé</span>
+          <span class="impact-tag revenue">Premium pricing</span>
+          <span class="impact-tag risk">Greenwashing si échec</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <div class="decision-section">
+    <h3><span class="icon">💰</span> Décision 2 : Datacenter & infrastructure</h3>
+    <p class="desc">Votre datacenter consomme 180 MWh/an et coûte 180k€/an. Comment agir ?</p>
+    <div class="decision-grid">
+      <label class="decision-option">
+        <input type="radio" name="tour1_datacenter" value="statu_quo" onchange="selectOption(this)">
+        <div class="option-title">Maintenir l'existant</div>
+        <div class="option-desc">Garder le datacenter actuel, optimiser à la marge</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">Coût stable</span>
+          <span class="impact-tag risk">Obsolescence technique</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour1_datacenter" value="cloud_vert" onchange="selectOption(this)">
+        <div class="option-title">Migration cloud vert</div>
+        <div class="option-desc">Basculer sur AWS/Azure avec électricité 100% renouvelable — réduction CO2 de 60%</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">-25% coûts IT</span>
+          <span class="impact-tag revenue">-60% CO2</span>
+          <span class="impact-tag time">6 mois migration</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour1_datacenter" value="hybrid" onchange="selectOption(this)">
+        <div class="option-title">Modèle hybride optimisé</div>
+        <div class="option-desc">Cloud pour 70% des workloads, on-premise pour données sensibles avec énergie verte</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">-15% coûts IT</span>
+          <span class="impact-tag revenue">-40% CO2</span>
+          <span class="impact-tag team">Formation équipes</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <div class="decision-section">
+    <h3><span class="icon">👥</span> Décision 3 : Action RH prioritaire</h3>
+    <p class="desc">Le turnover de 22% pèse sur la rentabilité et l'ambiance. Quelle action prioritaire ?</p>
+    <div class="decision-grid">
+      <label class="decision-option">
+        <input type="radio" name="tour1_rh" value="salaires" onchange="selectOption(this)">
+        <div class="option-title">Revalorisation salariale +8%</div>
+        <div class="option-desc">Alignement sur le marché pour freiner les départs</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">+250k€/an</span>
+          <span class="impact-tag team">Turnover -5pts</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour1_rh" value="qvt" onchange="selectOption(this)">
+        <div class="option-title">Programme QVT & télétravail</div>
+        <div class="option-desc">4j semaine optionnel, budget bien-être 500€/an/personne, flex office</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">+120k€/an</span>
+          <span class="impact-tag team">Turnover -8pts</span>
+          <span class="impact-tag revenue">Attractivité talents</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour1_rh" value="formation" onchange="selectOption(this)">
+        <div class="option-title">Plan formation & upskilling DD</div>
+        <div class="option-desc">Budget formation doublé, certifications éco-conception, montée en compétences</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">+80k€/an</span>
+          <span class="impact-tag team">Compétences DD</span>
+          <span class="impact-tag revenue">Offres premium</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>💬 Analyse qualitative</h3>
+    <div class="subtitle">Justifiez vos choix stratégiques (250 mots min)</div>
+    <textarea class="text-input" id="tour1_analysis" placeholder="Expliquez la cohérence de vos 3 décisions, les synergies attendues, et comment elles contribuent à vos objectifs économiques ET DD..."></textarea>
+  </div>
+
+  <div class="submit-bar">
+    <button class="btn btn-ghost" onclick="showPage('briefing')">← Retour briefing</button>
+    <button class="btn btn-primary" onclick="submitTour(1)">Valider les décisions →</button>
+  </div>
+</div>
+
+<!-- PAGE: TOUR 2 -->
+<div class="page" id="page-tour2">
+  <div class="page-header">
+    <h1>Tour 2 — Stratégie opérationnelle</h1>
+    <p>Trimestre 2 : Déploiement et premières décisions commerciales</p>
+  </div>
+
+  <div class="card" style="margin-bottom:32px">
+    <h3>📈 Résultats Trimestre 1</h3>
+    <div class="subtitle">Impact de vos décisions initiales</div>
+    <div id="tour1Results"></div>
+  </div>
+
+  <div class="decision-section">
+    <h3><span class="icon">🎯</span> Décision 4 : Positionnement commercial</h3>
+    <p class="desc">Comment intégrer la DD dans votre offre commerciale ?</p>
+    <div class="decision-grid">
+      <label class="decision-option">
+        <input type="radio" name="tour2_commercial" value="option1" onchange="selectOption(this)">
+        <div class="option-title">Module optionnel "Bilan carbone digital"</div>
+        <div class="option-desc">Proposé en option sur devis, facturation +15% sur projets concernés</div>
+        <div class="option-impacts">
+          <span class="impact-tag revenue">CA additionnel faible</span>
+          <span class="impact-tag team">Peu de formation</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour2_commercial" value="option2" onchange="selectOption(this)">
+        <div class="option-title">Offre intégrée "Digital Responsable"</div>
+        <div class="option-desc">Éco-conception, accessibilité, sobriété = standard sur tous projets, facturation +20%</div>
+        <div class="option-impacts">
+          <span class="impact-tag revenue">CA +8%</span>
+          <span class="impact-tag cost">Formation équipes</span>
+          <span class="impact-tag risk">Perte clients low-cost</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour2_commercial" value="option3" onchange="selectOption(this)">
+        <div class="option-title">Pivot vers "Conseil stratégie DD digitale"</div>
+        <div class="option-desc">Nouveau pôle consulting haut de gamme, recrutement experts, pricing premium</div>
+        <div class="option-impacts">
+          <span class="impact-tag revenue">CA +15% moyen terme</span>
+          <span class="impact-tag cost">Investissement RH élevé</span>
+          <span class="impact-tag time">Temps de montée en charge</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <div class="decision-section">
+    <h3><span class="icon">📊</span> Décision 5 : Système de pilotage DD</h3>
+    <p class="desc">Vous devez mesurer et piloter votre performance DD. Quelle approche ?</p>
+    <div class="decision-grid">
+      <label class="decision-option">
+        <input type="radio" name="tour2_pilotage" value="option1" onchange="selectOption(this)">
+        <div class="option-title">Tableau Excel partagé</div>
+        <div class="option-desc">Suivi mensuel basique sur 10 indicateurs clés, pas d'automatisation</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">0€ investissement</span>
+          <span class="impact-tag time">Charge manuelle élevée</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour2_pilotage" value="option2" onchange="selectOption(this)">
+        <div class="option-title">Plateforme SaaS spécialisée</div>
+        <div class="option-desc">Solution type Greenly/Sami, automatisation données, dashboard temps réel</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">18k€/an</span>
+          <span class="impact-tag revenue">Gain de temps 60%</span>
+          <span class="impact-tag team">Fiabilité données</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour2_pilotage" value="option3" onchange="selectOption(this)">
+        <div class="option-title">Développement interne custom</div>
+        <div class="option-desc">Dashboard maison intégré à vos outils, API connectées, full propriété</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">60k€ dev</span>
+          <span class="impact-tag time">3 mois dev</span>
+          <span class="impact-tag revenue">Showcase client potentiel</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <div class="decision-section">
+    <h3><span class="icon">🤝</span> Décision 6 : Engagement parties prenantes</h3>
+    <p class="desc">Comment embarquer vos parties prenantes dans la démarche ?</p>
+    <div class="decision-grid">
+      <label class="decision-option">
+        <input type="radio" name="tour2_engagement" value="option1" onchange="selectOption(this)">
+        <div class="option-title">Communication interne uniquement</div>
+        <div class="option-desc">Newsletter mensuelle DD, affichage objectifs, rien de plus</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">Coût minimal</span>
+          <span class="impact-tag team">Impact RH faible</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour2_engagement" value="option2" onchange="selectOption(this)">
+        <div class="option-title">Programme ambassadeurs + clients</div>
+        <div class="option-desc">15 ambassadeurs DD internes, ateliers clients trimestriels, co-construction</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">25k€/an</span>
+          <span class="impact-tag team">Adhésion forte</span>
+          <span class="impact-tag revenue">Fidélisation clients</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour2_engagement" value="option3" onchange="selectOption(this)">
+        <div class="option-title">Gouvernance participative complète</div>
+        <div class="option-desc">Comité DD paritaire, intéressement lié aux objectifs DD, transparence totale</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">40k€/an</span>
+          <span class="impact-tag team">Culture transformée</span>
+          <span class="impact-tag time">Temps management</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>💬 Stratégie de déploiement</h3>
+    <div class="subtitle">Décrivez votre plan d'action pour ce trimestre (200 mots min)</div>
+    <textarea class="text-input" id="tour2_analysis" placeholder="Priorisation des actions, allocation ressources, risques identifiés, indicateurs de suivi..."></textarea>
+  </div>
+
+  <div class="submit-bar">
+    <button class="btn btn-ghost" onclick="showPage('tour1')">← Tour précédent</button>
+    <button class="btn btn-primary" onclick="submitTour(2)">Valider les décisions →</button>
+  </div>
+</div>
+
+<!-- PAGE: TOUR 3 -->
+<div class="page" id="page-tour3">
+  <div class="page-header">
+    <h1>Tour 3 — Gestion de crise</h1>
+    <p>Trimestre 3 : Un événement externe chamboule vos plans</p>
+  </div>
+
+  <div class="event-alert">
+    <h3>⚠️ ÉVÉNEMENT DE MARCHÉ — Trimestre 3</h3>
+    <p>
+      <strong>Un de vos principaux concurrents est pris dans un scandale de greenwashing.</strong> Un audit indépendant révèle que leurs certifications DD étaient en partie falsifiées. Le scandale fait les unes, et les clients B2B du secteur deviennent ultra-vigilants sur les preuves de démarche DD. Plusieurs appels d'offres en cours exigent désormais des audits tiers et des preuves tangibles.
+    </p>
+    <p style="margin-top:12px">
+      Parallèlement, <strong>deux de vos développeurs seniors quittent l'entreprise</strong> pour rejoindre une scale-up qui offre 30% de salaire en plus et un package avantages très attractif.
+    </p>
+  </div>
+
+  <div class="card" style="margin-bottom:32px">
+    <h3>📈 Résultats Trimestre 2</h3>
+    <div class="subtitle">Votre situation avant la crise</div>
+    <div id="tour2Results"></div>
+  </div>
+
+  <div class="decision-section">
+    <h3><span class="icon">🛡️</span> Décision 7 : Réaction au scandale greenwashing</h3>
+    <p class="desc">Comment saisir cette opportunité/gérer le risque réputationnel ?</p>
+    <div class="decision-grid">
+      <label class="decision-option">
+        <input type="radio" name="tour3_crise" value="option1" onchange="selectOption(this)">
+        <div class="option-title">Profil bas, pas de communication</div>
+        <div class="option-desc">Continuer normalement, répondre aux demandes clients au cas par cas</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">Coût nul</span>
+          <span class="impact-tag risk">Opportunité manquée</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour3_crise" value="option2" onchange="selectOption(this)">
+        <div class="option-title">Certification tierce rapide</div>
+        <div class="option-desc">Lancer audit B-Corp ou EcoVadis sous 60 jours, communication transparente</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">35k€ certification</span>
+          <span class="impact-tag revenue">Confiance clients forte</span>
+          <span class="impact-tag time">Mobilisation équipes</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour3_crise" value="option3" onchange="selectOption(this)">
+        <div class="option-title">Campagne "Transparence radicale"</div>
+        <div class="option-desc">Publication open data de tous vos indicateurs DD en temps réel, rapport mensuel public</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">15k€ plateforme</span>
+          <span class="impact-tag revenue">Différenciation majeure</span>
+          <span class="impact-tag risk">Exposition vulnérabilités</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <div class="decision-section">
+    <h3><span class="icon">👥</span> Décision 8 : Réaction aux départs RH</h3>
+    <p class="desc">Deux développeurs seniors partis = surcharge équipe et projets en risque. Action ?</p>
+    <div class="decision-grid">
+      <label class="decision-option">
+        <input type="radio" name="tour3_rh" value="option1" onchange="selectOption(this)">
+        <div class="option-title">Recrutement classique remplacement</div>
+        <div class="option-desc">Embaucher 2 profils similaires via cabinet, délai 2-3 mois</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">Coût standard</span>
+          <span class="impact-tag time">Délai long</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour3_rh" value="option2" onchange="selectOption(this)">
+        <div class="option-title">Plan de rétention d'urgence</div>
+        <div class="option-desc">Augmentation générale +12% dev, stock-options, primes fidélité</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">+180k€/an</span>
+          <span class="impact-tag team">Stabilisation équipe</span>
+          <span class="impact-tag revenue">Pas de perte productivité</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour3_rh" value="option3" onchange="selectOption(this)">
+        <div class="option-title">Transformation modèle RH</div>
+        <div class="option-desc">Passer en coopérative SCOP, partage gouvernance et bénéfices</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">Frais transformation 50k€</span>
+          <span class="impact-tag team">Engagement long terme</span>
+          <span class="impact-tag revenue">Attractivité unique</span>
+          <span class="impact-tag time">6 mois transition</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <div class="decision-section">
+    <h3><span class="icon">💼</span> Décision 9 : Opportunité appel d'offres</h3>
+    <p class="desc">Un grand compte lance un AO 500k€ "Refonte plateforme e-commerce responsable". Critères DD = 40% de la note. Candidater ?</p>
+    <div class="decision-grid">
+      <label class="decision-option">
+        <input type="radio" name="tour3_ao" value="option1" onchange="selectOption(this)">
+        <div class="option-title">Ne pas candidater</div>
+        <div class="option-desc">Équipes surchargées, risque trop élevé de mal faire</div>
+        <div class="option-impacts">
+          <span class="impact-tag risk">Opportunité perdue</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour3_ao" value="option2" onchange="selectOption(this)">
+        <div class="option-title">Candidater seul</div>
+        <div class="option-desc">Mobilisation totale équipe, heures sup, tout mettre sur cet AO</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">30k€ coût réponse</span>
+          <span class="impact-tag revenue">Si gagné : CA +6%</span>
+          <span class="impact-tag team">Épuisement équipes</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour3_ao" value="option3" onchange="selectOption(this)">
+        <div class="option-title">Partenariat avec expert DD</div>
+        <div class="option-desc">Co-candidature avec cabinet conseil DD reconnu, partage 70/30</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">15k€ coût réponse</span>
+          <span class="impact-tag revenue">Si gagné : CA +4% mais crédibilité+++</span>
+          <span class="impact-tag team">Apprentissage équipe</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>💬 Gestion de crise</h3>
+    <div class="subtitle">Analysez l'impact de ces événements et votre stratégie d'adaptation (200 mots min)</div>
+    <textarea class="text-input" id="tour3_analysis" placeholder="Comment ces crises changent-elles votre trajectoire ? Quels ajustements tactiques ? Comment capitaliser sur le scandale concurrent ?"></textarea>
+  </div>
+
+  <div class="submit-bar">
+    <button class="btn btn-ghost" onclick="showPage('tour2')">← Tour précédent</button>
+    <button class="btn btn-primary" onclick="submitTour(3)">Valider les décisions →</button>
+  </div>
+</div>
+
+<!-- PAGE: TOUR 4 -->
+<div class="page" id="page-tour4">
+  <div class="page-header">
+    <h1>Tour 4 — Accélération</h1>
+    <p>Trimestre 4 : Dernière ligne droite, consolidation et projection N+1</p>
+  </div>
+
+  <div class="card" style="margin-bottom:32px">
+    <h3>📈 Résultats Trimestre 3</h3>
+    <div class="subtitle">Bilan post-crise</div>
+    <div id="tour3Results"></div>
+  </div>
+
+  <div class="decision-section">
+    <h3><span class="icon">🚀</span> Décision 10 : Investissement structurant N+1</h3>
+    <p class="desc">Vous devez préparer l'année prochaine. Quel investissement structurant prioriser ?</p>
+    <div class="decision-grid">
+      <label class="decision-option">
+        <input type="radio" name="tour4_invest" value="option1" onchange="selectOption(this)">
+        <div class="option-title">Acquisition d'une agence DD pure player</div>
+        <div class="option-desc">Racheter un cabinet conseil 12 personnes spécialisé DD, intégration complète</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">800k€ acquisition</span>
+          <span class="impact-tag revenue">CA +1.2M€/an immédiat</span>
+          <span class="impact-tag team">+12 experts</span>
+          <span class="impact-tag risk">Intégration culturelle</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour4_invest" value="option2" onchange="selectOption(this)">
+        <div class="option-title">Lab innovation DD interne</div>
+        <div class="option-desc">Créer un lab R&D dédié : IA frugale, éco-conception, nouveaux modèles économiques</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">250k€/an</span>
+          <span class="impact-tag revenue">IP propriété intellectuelle</span>
+          <span class="impact-tag team">Attractivité talents</span>
+          <span class="impact-tag time">ROI à moyen terme</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour4_invest" value="option3" onchange="selectOption(this)">
+        <div class="option-title">Expansion internationale</div>
+        <div class="option-desc">Ouvrir un bureau Benelux en partenariat, cibler marché nordique mature sur DD</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">180k€ setup</span>
+          <span class="impact-tag revenue">CA +15% à 18 mois</span>
+          <span class="impact-tag risk">Complexité opérationnelle</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <div class="decision-section">
+    <h3><span class="icon">📢</span> Décision 11 : Stratégie communication fin d'année</h3>
+    <p class="desc">Comment communiquer sur votre première année de transition ?</p>
+    <div class="decision-grid">
+      <label class="decision-option">
+        <input type="radio" name="tour4_comm" value="option1" onchange="selectOption(this)">
+        <div class="option-title">Rapport DD classique</div>
+        <div class="option-desc">PDF 30 pages avec bilan chiffré, envoi clients et mise en ligne site web</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">8k€</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour4_comm" value="option2" onchange="selectOption(this)">
+        <div class="option-title">Événement clients "Impact Day"</div>
+        <div class="option-desc">Journée dédiée 80 clients, ateliers, keynotes, présentation résultats, networking</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">45k€</span>
+          <span class="impact-tag revenue">Génération leads forte</span>
+          <span class="impact-tag team">Mobilisation équipe complète</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour4_comm" value="option3" onchange="selectOption(this)">
+        <div class="option-title">Série documentaire + livre blanc</div>
+        <div class="option-desc">6 épisodes vidéo coulisses de la transition, livre blanc méthodologique distribué largement</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">35k€</span>
+          <span class="impact-tag revenue">Notoriété secteur</span>
+          <span class="impact-tag revenue">Contenu evergreen</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <div class="decision-section">
+    <h3><span class="icon">🎯</span> Décision 12 : Objectif DD année N+1</h3>
+    <p class="desc">Quel objectif majeur DD vous fixez-vous pour l'année prochaine ?</p>
+    <div class="decision-grid">
+      <label class="decision-option">
+        <input type="radio" name="tour4_objectif" value="option1" onchange="selectOption(this)">
+        <div class="option-title">Certification B-Corp obtenue</div>
+        <div class="option-desc">Finaliser le processus et obtenir le label avant fin N+1</div>
+        <div class="option-impacts">
+          <span class="impact-tag revenue">Crédibilité maximale</span>
+          <span class="impact-tag cost">Investissement process</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour4_objectif" value="option2" onchange="selectOption(this)">
+        <div class="option-title">Neutralité carbone scopes 1+2+3</div>
+        <div class="option-desc">Réduction drastique + compensation qualitative certifiée</div>
+        <div class="option-impacts">
+          <span class="impact-tag cost">120k€ compensation</span>
+          <span class="impact-tag revenue">Argument commercial fort</span>
+        </div>
+      </label>
+      <label class="decision-option">
+        <input type="radio" name="tour4_objectif" value="option3" onchange="selectOption(this)">
+        <div class="option-title">50% CA sur offres DD premium</div>
+        <div class="option-desc">Pivoter le mix produit pour que la moitié du CA vienne d'offres à forte valeur ajoutée DD</div>
+        <div class="option-impacts">
+          <span class="impact-tag revenue">Rentabilité structurelle</span>
+          <span class="impact-tag risk">Transformation modèle économique</span>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>💬 Vision N+1</h3>
+    <div class="subtitle">Projetez-vous sur l'année prochaine (150 mots min)</div>
+    <textarea class="text-input" id="tour4_analysis" placeholder="Ambitions, priorités, roadmap trimestre par trimestre, indicateurs de succès..."></textarea>
+  </div>
+
+  <div class="submit-bar">
+    <button class="btn btn-ghost" onclick="showPage('tour3')">← Tour précédent</button>
+    <button class="btn btn-primary" onclick="submitTour(4)">Terminer le jeu →</button>
+  </div>
+</div>
+
+<!-- PAGE: RESULTS -->
+<div class="page" id="page-results">
+  <div class="page-header">
+    <h1>Résultats & Analyse réflexive</h1>
+    <p>Bilan de votre année de transition + travail analytique final</p>
+  </div>
+
+  <div class="card" style="margin-bottom:32px">
+    <h3>🏆 Performance finale — Année N</h3>
+    <div class="subtitle">Synthèse des 4 trimestres</div>
+    <div id="finalResults"></div>
+  </div>
+
+  <div class="card" style="margin-bottom:32px">
+    <h3>📊 Évolution des KPIs</h3>
+    <div class="subtitle">Trajectoire sur l'année</div>
+    <div class="dash-header">
+      <div class="dash-kpi">
+        <div class="dash-kpi-label">CA Final</div>
+        <div class="dash-kpi-value" id="finalCA">—</div>
+        <div class="dash-kpi-trend" id="finalCATrend">—</div>
+      </div>
+      <div class="dash-kpi">
+        <div class="dash-kpi-label">EBITDA Final</div>
+        <div class="dash-kpi-value" id="finalEBITDA">—</div>
+        <div class="dash-kpi-trend" id="finalEBITDATrend">—</div>
+      </div>
+      <div class="dash-kpi">
+        <div class="dash-kpi-label">Score DD</div>
+        <div class="dash-kpi-value" id="finalDD">—</div>
+        <div class="dash-kpi-trend" id="finalDDTrend">—</div>
+      </div>
+      <div class="dash-kpi">
+        <div class="dash-kpi-label">Turnover RH</div>
+        <div class="dash-kpi-value" id="finalTurnover">—</div>
+        <div class="dash-kpi-trend" id="finalTurnoverTrend">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:32px">
+    <h3>📝 Travail analytique final</h3>
+    <div class="subtitle">Répondez aux questions suivantes (préparez un document séparé de 1500-2000 mots)</div>
+    
+    <div style="margin:24px 0;padding:20px;background:var(--bg-light);border-left:4px solid var(--accent);border-radius:8px">
+      <p style="margin-bottom:12px;font-weight:600;color:var(--text)">Partie 1 : Analyse de DIGIMOVE (800 mots)</p>
+      <ul style="margin-left:20px;color:var(--text-dim);line-height:1.8">
+        <li>Quel a été l'impact économique de vos décisions DD ? Quels arbitrages ont payé, lesquels ont coûté ?</li>
+        <li>Votre trajectoire DD était-elle cohérente ? Quelles incohérences entre vision affichée et décisions prises ?</li>
+        <li>Comment avez-vous géré les tensions entre performance économique court terme et transformation long terme ?</li>
+        <li>Avec le recul, quelles auraient été les 3 décisions clés à changer pour optimiser le résultat global ?</li>
+      </ul>
+    </div>
+
+    <div style="margin:24px 0;padding:20px;background:var(--bg-light);border-left:4px solid var(--green);border-radius:8px">
+      <p style="margin-bottom:12px;font-weight:600;color:var(--text)">Partie 2 : Réflexion sur votre entreprise d'alternance (700 mots)</p>
+      <ul style="margin-left:20px;color:var(--text-dim);line-height:1.8">
+        <li>Comparez le niveau de maturité DD de DIGIMOVE (fin de jeu) vs votre entreprise actuelle</li>
+        <li>Quelles décisions du jeu seraient transposables à votre contexte ? Lesquelles impossibles et pourquoi ?</li>
+        <li>Quels sont les 3 leviers prioritaires que vous recommanderiez à votre direction pour accélérer la transition ?</li>
+        <li>Comment votre expérience du jeu change-t-elle votre regard sur les contraintes/opportunités du pilotage DD en entreprise ?</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="submit-bar">
+    <button class="btn btn-ghost" onclick="showPage('tour4')">← Revoir tour 4</button>
+    <button class="btn btn-primary" onclick="exportFinalReport()">Exporter le rapport complet</button>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// FIREBASE CONFIG
+// ═══════════════════════════════════════════════════════
+const firebaseConfig = {
+    apiKey: "AIzaSyCavm9CS9oIXjcUCHmU6h2xBNDFM7lVV1g",
+    authDomain: "bg-digimoove.firebaseapp.com",
+    databaseURL: "https://bg-digimoove-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "bg-digimoove",
+    storageBucket: "bg-digimoove.firebasestorage.app",
+    messagingSenderId: "118387346101",
+    appId: "1:118387346101:web:71f470ebc54a7b41ef0cfc",
+    measurementId: "G-BP421TF3BN"
+  };
+
+
+let app, db, sessionId = 'game_session_2024';
+let currentGroup = 'A';
+let gameData = {};
+
+try {
+  app = firebase.initializeApp(firebaseConfig);
+  db = firebase.database();
+  updateStatus(true);
+  listenToFirebase();
+} catch(e) {
+  console.error('Firebase init failed:', e);
+  updateStatus(false);
+}
+
+function updateStatus(connected) {
+  const badge = document.getElementById('statusBadge');
+  badge.className = 'status-badge ' + (connected ? 'connected' : 'disconnected');
+  badge.innerHTML = `<span>●</span> ${connected ? 'Connecté' : 'Déconnecté'}`;
+}
+
+function listenToFirebase() {
+  if (!db) return;
+  db.ref(`${sessionId}/groups/${currentGroup}`).on('value', snap => {
+    const data = snap.val();
+    if (data) {
+      gameData = data;
+      updateKPIs();
+      updateTourResults();
+    }
+  });
+}
+
+function saveToFirebase(data) {
+  if (!db) return;
+  db.ref(`${sessionId}/groups/${currentGroup}`).set(data);
+}
+
+// ═══════════════════════════════════════════════════════
+// GAME LOGIC
+// ═══════════════════════════════════════════════════════
+function showPage(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + pageId).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  event.target.closest('.nav-item').classList.add('active');
+}
+
+function switchGroup(g) {
+  currentGroup = g;
+  if (db) {
+    db.ref(`${sessionId}/groups/${currentGroup}`).off();
+    listenToFirebase();
+  }
+}
+
+function selectOption(input) {
+  const container = input.closest('.decision-grid');
+  container.querySelectorAll('.decision-option').forEach(opt => opt.classList.remove('selected'));
+  input.closest('.decision-option').classList.add('selected');
+}
+
+function submitTour(tourNum) {
+  if (!gameData.tours) gameData.tours = {};
+  
+  // Collect decisions for this tour
+  const decisions = {};
+  document.querySelectorAll(`[name^="tour${tourNum}_"]`).forEach(input => {
+    if (input.type === 'radio' && input.checked) {
+      decisions[input.name] = input.value;
+    }
+  });
+  
+  const analysisEl = document.getElementById(`tour${tourNum}_analysis`);
+  if (analysisEl) decisions.analysis = analysisEl.value;
+  
+  gameData.tours[`tour${tourNum}`] = {
+    decisions,
+    timestamp: Date.now(),
+    results: calculateResults(tourNum, decisions)
+  };
+  
+  saveToFirebase(gameData);
+  
+  // Update tour dots
+  document.getElementById(`dot${tourNum-1}`).classList.add('active');
+  
+  // Navigate to next tour
+  if (tourNum < 4) {
+    showPage(`tour${tourNum+1}`);
+  } else {
+    showPage('results');
+  }
+}
+
+function calculateResults(tourNum, decisions) {
+  // Simplified calculation engine
+  const results = {
+    ca: 2.1,
+    ebitda: 5.0,
+    scoreDD: 0,
+    turnover: 22,
+    co2: 180
+  };
+  
+  // Apply decision impacts (simplified)
+  if (tourNum === 1) {
+    if (decisions.tour1_vision === 'leader') results.scoreDD += 30;
+    if (decisions.tour1_datacenter === 'cloud_vert') {
+      results.ca -= 0.045; // migration cost
+      results.scoreDD += 25;
+      results.co2 *= 0.4;
+    }
+    if (decisions.tour1_rh === 'qvt') {
+      results.ebitda -= 0.6;
+      results.turnover -= 8;
+      results.scoreDD += 15;
+    }
+  }
+  
+  return results;
+}
+
+function updateKPIs() {
+  if (!gameData.tours) return;
+  
+  const latestTour = Object.keys(gameData.tours).pop();
+  if (!latestTour) return;
+  
+  const results = gameData.tours[latestTour].results;
+  
+  document.getElementById('kpiCA').textContent = results.ca.toFixed(1);
+  document.getElementById('kpiEBITDA').textContent = results.ebitda.toFixed(1);
+  document.getElementById('kpiDD').textContent = Math.round(results.scoreDD);
+}
+
+function updateTourResults() {
+  // Update results displays in subsequent tours
+  for (let i = 1; i <= 3; i++) {
+    const resultsDiv = document.getElementById(`tour${i}Results`);
+    if (!resultsDiv || !gameData.tours || !gameData.tours[`tour${i}`]) continue;
+    
+    const results = gameData.tours[`tour${i}`].results;
+    resultsDiv.innerHTML = `
+      <div class="results-grid">
+        <div class="result-card">
+          <h4>Performance économique</h4>
+          <div class="metric-row">
+            <span class="metric-label">CA Trimestre</span>
+            <span class="metric-value neutral">${results.ca.toFixed(1)} M€</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">EBITDA</span>
+            <span class="metric-value ${results.ebitda > 5 ? 'good' : 'bad'}">${results.ebitda.toFixed(1)}%</span>
+          </div>
+        </div>
+        <div class="result-card">
+          <h4>Impact DD</h4>
+          <div class="metric-row">
+            <span class="metric-label">Score DD</span>
+            <span class="metric-value ${results.scoreDD > 50 ? 'good' : 'neutral'}">${Math.round(results.scoreDD)}/100</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Turnover RH</span>
+            <span class="metric-value ${results.turnover < 18 ? 'good' : 'bad'}">${results.turnover}%</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+}
+
+function exportFinalReport() {
+  const data = JSON.stringify(gameData, null, 2);
+  const blob = new Blob([data], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `DIGIMOVE_Groupe${currentGroup}_Rapport.json`;
+  a.click();
+}
+</script>
+
+</body>
+</html>
